@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>貓影神諭 Whispers of the Felis Oracle</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <style>
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #0a0a0a; overflow: hidden; font-family: "Microsoft JhengHei", serif; color: #3d2b1f; }
+        .stage { width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; position: relative; }
+        
+        .scroll-bg {
+            width: 850px; height: 650px;
+            background: #e6d5b8;
+            background-image: url('https://www.transparenttextures.com/patterns/parchment.png');
+            box-shadow: 0 0 100px rgba(0,0,0,0.8), inset 0 0 60px rgba(139,101,8,0.2);
+            border-radius: 5px;
+            position: absolute;
+            display: none; 
+            flex-direction: column;
+            align-items: center;
+            padding: 40px;
+            box-sizing: border-box;
+            border: 15px solid #4a3221;
+            border-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMCIgaGVpZ2h0PSIzMCI+PHJlY3Qgd2lkdGg9IjMwIiBoZWlnaHQ9IjMwIiBmaWxsPSIjNGEzMjIxIi8+PC9zdmc+') 30 stretch;
+        }
+
+        /* 1. 封面 */
+        #scene-1 { display: flex; z-index: 100; background: none; border: none; box-shadow: none; }
+        .cover-wrapper { width: 420px; height: 600px; cursor: pointer; position: relative; }
+        .cover-wrapper img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; border: 4px solid #4a3221; box-shadow: 0 0 50px rgba(0,0,0,0.8); }
+        .floating-text { position: absolute; bottom: -80px; width: 100%; text-align: center; color: #d4af37; font-size: 1.6rem; letter-spacing: 8px; animation: breathe 2.5s infinite ease-in-out; }
+
+        /* 2. 抽牌頁修正：確保不推擠、不消失 */
+        .card-row { display: flex; gap: 30px; margin-top: 30px; justify-content: center; position: relative; }
+        .card-column { position: relative; width: 180px; display: flex; flex-direction: column; align-items: center; }
+        
+        .card { width: 180px; height: 310px; perspective: 1000px; cursor: pointer; z-index: 2; }
+        .card-inner { position: relative; width: 100%; height: 100%; transition: transform 0.8s; transform-style: preserve-3d; }
+        .card.flipped .card-inner { transform: rotateY(180deg); }
+        
+        .card-back, .card-front { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 8px; border: 1px solid #3d2b1f; }
+        .card-back { background-image: url('cover.png'); background-size: cover; background-position: center; }
+        .card-front { transform: rotateY(180deg); } /* 正面預設轉過去 */
+        .card-front img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+
+        /* 牌名浮現：使用絕對定位，避免出現時卡牌跳動 */
+        .card-name-label { 
+            position: absolute;
+            bottom: -50px;
+            width: 100%;
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #4a3221;
+            opacity: 0;
+            transition: opacity 0.5s, transform 0.5s;
+            pointer-events: none;
+            transform: translateY(10px);
+        }
+        .card-name-label.visible { opacity: 1; transform: translateY(0); }
+
+        /* 底部引導文字 */
+        .scroll-text { margin-top: 80px; font-size: 1.3rem; font-weight: bold; text-align: center; color: #4a3221; min-height: 1.5em; transition: opacity 0.3s; }
+
+        /* 3. 結果與彙整 (保持不變) */
+        .result-card { width: 220px; height: 380px; margin-bottom: 20px; border: 3px solid #4a3221; border-radius: 8px; }
+        .result-desc { font-size: 1.2rem; line-height: 1.8; text-align: center; padding: 0 60px; color: #3d2b1f; }
+        .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; width: 90%; margin-top: 20px; }
+        .summary-item { background: rgba(74, 50, 33, 0.08); padding: 15px; border-radius: 8px; border-left: 5px solid #4a3221; }
+        .next-btn { margin-top: auto; padding: 12px 50px; background: #4a3221; color: #f4edd8; border: none; border-radius: 30px; cursor: pointer; font-size: 1.1rem; transition: 0.3s; }
+
+        @keyframes breathe { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="stage">
+    <div id="scene-1" class="scroll-bg" style="display: flex;">
+        <div class="cover-wrapper" onclick="flipCover()">
+            <img src="cover.png">
+            <div class="floating-text">開啟神諭之門</div>
+        </div>
+    </div>
+
+    <div id="scene-2" class="scroll-bg">
+        <div class="card-row">
+            <div class="card-column">
+                <div class="card" onclick="drawCard(this, 0)"><div class="card-inner"><div class="card-back"></div><div class="card-front"><img id="draw-0"></div></div></div>
+                <div class="card-name-label" id="name-0"></div>
+            </div>
+            <div class="card-column">
+                <div class="card" onclick="drawCard(this, 1)"><div class="card-inner"><div class="card-back"></div><div class="card-front"><img id="draw-1"></div></div></div>
+                <div class="card-name-label" id="name-1"></div>
+            </div>
+            <div class="card-column">
+                <div class="card" onclick="drawCard(this, 2)"><div class="card-inner"><div class="card-back"></div><div class="card-front"><img id="draw-2"></div></div></div>
+                <div class="card-name-label" id="name-2"></div>
+            </div>
+        </div>
+        <div class="scroll-text" id="draw-guide">屏息凝神，觸碰三張神聖像，帶給你指引....</div>
+        <button id="to-result-btn" class="next-btn" style="display:none;" onclick="goToScene(3)">查看神諭啟示</button>
+    </div>
+
+    <div id="scene-detail" class="scroll-bg">
+        <img id="detail-img" class="result-card">
+        <h2 id="detail-title" style="color:#8e6d1a"></h2>
+        <p id="detail-desc" class="result-desc"></p>
+        <button id="detail-next-btn" class="next-btn" onclick="nextDetailScene()">翻閱下一頁</button>
+    </div>
+
+    <div id="scene-6" class="scroll-bg">
+        <h2 style="margin-top:0; color:#4a3221; border-bottom: 2px solid #4a3221;">靈魂彙整說明</h2>
+        <div class="summary-grid">
+            <div class="summary-item"><strong>❤ 戀情：</strong><br><span id="sum-love"></span></div>
+            <div class="summary-item"><strong>💼 工作：</strong><br><span id="sum-work"></span></div>
+            <div class="summary-item"><strong>💰 財運：</strong><br><span id="sum-money"></span></div>
+            <div class="summary-item"><strong>🌿 健康：</strong><br><span id="sum-health"></span></div>
+        </div>
+        <button class="next-btn" style="margin-top:40px" onclick="goToScene(7)">完成啟示</button>
+    </div>
+
+    <div id="scene-7" class="scroll-bg">
+        <h1 style="font-size: 2.5rem; color:#4a3221; cursor: pointer; border-bottom: 2px solid #4a3221;" onclick="location.reload()">重新引導神諭....</h1>
+    </div>
+</div>
+
+<script>
+    const cardData = [
+        { name: "0. 愚人", desc: "這代表冒險的開端，代表無限的可能性與純真，鼓勵你大膽邁出第一步。" },
+        { name: "1. 魔術師", desc: "你已掌握所有資源與行動力，現在是創造奇蹟、實踐計畫的最佳時刻。" },
+        { name: "2. 女祭司", desc: "外在喧囂不如內在寧靜，目前直覺敏銳，適合靜心思考與探索真相。" },
+        { name: "3. 皇后", desc: "生命進入豐盛期，象徵母性的溫暖、孕育與物質生活的享受。" },
+        { name: "4. 皇帝", desc: "代表穩定與權威，你需要展現領導力，建立秩序來掌控現狀。" },
+        { name: "5. 教皇", desc: "這是一個尋求智慧指引的時刻，傳統經驗或心靈導師將帶給你關鍵啟示。" },
+        { name: "6. 戀人", desc: "象徵和諧與吸引力，在關係或抉擇中，請聽從靈魂深處的共鳴。" },
+        { name: "7. 戰車", desc: "意志力將帶領你走向勝利，保持專注，克服眼前的困難快速前進。" },
+        { name: "8. 力量", desc: "真正的強大來自內心的溫柔與韌性，以勇氣化解衝突而非暴力。" },
+        { name: "9. 隱士", desc: "獨處並非孤獨，而是尋找內在之光的必要過程，暫時退隱能看清方向。" },
+        { name: "10. 命運之輪", desc: "轉機已然到來，宇宙的循環正在運作，請順應變動，好運將至。" },
+        { name: "11. 正義", desc: "因果平衡的時刻，請做出最公正透明的決定，真相將會大白。" },
+        { name: "12. 倒吊人", desc: "換個角度看世界，暫時的犧牲與等待會換來更深刻的覺醒。" },
+        { name: "13. 死神", desc: "不必畏懼結束，放下陳舊與執著，才能騰出空間迎接新生的到來。" },
+        { name: "14. 節制", desc: "和諧與平衡的煉金術，透過耐心的溝通與融合，將衝突化為力量。" },
+        { name: "15. 惡魔", desc: "覺察你內心的執念，認清那些束縛你自由的慾望或負面循環。" },
+        { name: "16. 塔", desc: "虛假的結構即將崩塌，雖然震撼，但這是為了在廢墟上建立更真實的未來。" },
+        { name: "17. 星星", desc: "希望與療癒的徵兆，黑暗中的曙光正指引你走向內心的平靜。" },
+        { name: "18. 月亮", desc: "不安感來自於幻象，信任你的潛意識，在迷霧中尋找隱藏的真實。" },
+        { name: "19. 太陽", desc: "這是最喜悅與成功的象徵，純粹的活力與光明將帶領你走向圓滿。" },
+        { name: "20. 審判", desc: "靈魂覺醒的召喚，過去的努力將得到最終評定，這是重新開始的機會。" },
+        { name: "21. 世界", desc: "旅程已到達完美的終點，你已達成目標，準備邁向更高層次的境界。" }
+    ];
+
+    let drawnCards = [];
+    let currentDetailIdx = 0;
+
+    function flipCover() {
+        gsap.to(".cover-wrapper", { rotationY: -110, opacity: 0, duration: 1.2, onComplete: () => {
+            goToScene(2);
+        }});
+    }
+
+    function goToScene(sceneId) {
+        gsap.to(".scroll-bg", { opacity: 0, duration: 0.5, onComplete: () => {
+            document.querySelectorAll('.scroll-bg').forEach(s => s.style.display = 'none');
+            const target = document.getElementById(sceneId === 3 ? 'scene-detail' : 'scene-' + sceneId);
+            target.style.display = 'flex';
+            gsap.fromTo(target, { opacity: 0 }, { opacity: 1, duration: 0.8 });
+            if(sceneId === 3) showDetail();
+        }});
+    }
+
+    // 第 4 點修正後的邏輯
+    function drawCard(el, idx) {
+        if (el.classList.contains('flipped') || drawnCards.length >= 3) return;
+        
+        let rand = Math.floor(Math.random() * cardData.length);
+        drawnCards.push({ ...cardData[rand], id: rand });
+        
+        // 1. 原地翻轉 (設定正面圖片)
+        document.getElementById('draw-' + idx).src = rand + ".png";
+        el.classList.add('flipped');
+        
+        // 2. 隱藏引導文字 (僅第一次點擊時)
+        if (drawnCards.length === 1) {
+            document.getElementById('draw-guide').style.opacity = "0";
+        }
+
+        // 3. 原地浮現牌名 (絕對定位在下方)
+        const nameLabel = document.getElementById('name-' + idx);
+        nameLabel.innerText = cardData[rand].name;
+        nameLabel.classList.add('visible');
+
+        // 4. 抽滿三張顯示按鈕
+        if (drawnCards.length === 3) {
+            setTimeout(() => {
+                const btn = document.getElementById('to-result-btn');
+                btn.style.display = 'block';
+                gsap.from(btn, { y: 20, opacity: 0 });
+            }, 800);
+        }
+    }
+
+    function showDetail() {
+        const card = drawnCards[currentDetailIdx];
+        document.getElementById('detail-img').src = card.id + ".png";
+        document.getElementById('detail-title').innerText = card.name;
+        document.getElementById('detail-desc').innerText = card.desc;
+        if (currentDetailIdx === 2) document.getElementById('detail-next-btn').innerText = "查看最終彙整";
+    }
+
+    function nextDetailScene() {
+        currentDetailIdx++;
+        if (currentDetailIdx < 3) {
+            gsap.to("#scene-detail", { opacity: 0, duration: 0.3, onComplete: () => {
+                showDetail();
+                gsap.to("#scene-detail", { opacity: 1, duration: 0.3 });
+            }});
+        } else {
+            generateSummary();
+            goToScene(6);
+        }
+    }
+
+    function generateSummary() {
+        const fortunes = ["這是一個極好的預兆，", "目前處於轉折點，", "需要耐心等待時機，", "機會就在眼前，"];
+        document.getElementById('sum-love').innerText = fortunes[Math.floor(Math.random()*4)] + drawnCards[0].name + " 指引你正視心靈需求。";
+        document.getElementById('sum-work').innerText = fortunes[Math.floor(Math.random()*4)] + drawnCards[1].name + " 提醒你要保持專注力。";
+        document.getElementById('sum-money').innerText = fortunes[Math.floor(Math.random()*4)] + drawnCards[2].name + " 指示財運隨心態而轉。";
+        document.getElementById('sum-health').innerText = "在 " + drawnCards[0].name + " 的能量守護下，多放鬆有助健康。";
+    }
+</script>
+</body>
+</html>
